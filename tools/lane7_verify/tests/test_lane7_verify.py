@@ -14,12 +14,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 # These tests use bare assert statements, which python -O removes. Under -O
-# every test would pass without checking anything, so refuse to collect.
+# every test would pass without checking anything, so refuse to run. The guard
+# sits before the pytest import so it also fires on an isolated interpreter
+# that cannot see pytest.
 if not __debug__:
     raise RuntimeError("test_lane7_verify.py needs assert statements: do not run it under python -O")
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -1144,9 +1146,10 @@ def test_golden_fixtures_against_frozen_contract():
 
 
 def test_suite_is_red_under_optimized_python():
+    # Run this file directly so the guard is exercised without depending on
+    # pytest being importable from an isolated (-I) interpreter.
     proc = subprocess.run(
-        [sys.executable, "-I", "-O", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider",
-         str(Path(__file__).resolve())],
+        [sys.executable, "-I", "-O", "-B", str(Path(__file__).resolve())],
         capture_output=True, text=True, cwd=str(PKG))
     assert proc.returncode != 0, proc.stdout
     assert "do not run it under python -O" in proc.stdout + proc.stderr
